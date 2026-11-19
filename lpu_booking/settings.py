@@ -93,5 +93,17 @@ LOGOUT_REDIRECT_URL = '/'
 CRISPY_ALLOWED_TEMPLATE_PACKS = 'bootstrap5'
 CRISPY_TEMPLATE_PACK = 'bootstrap5'
 
-# Email settings (configure for production)
+# ─── Email Settings ───────────────────────────────────────────────────────────
+# Development: prints emails to the console (no SMTP needed)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+# Production: switch to SMTP and fill in your credentials, e.g. Gmail:
+# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# EMAIL_HOST = 'smtp.gmail.com'
+# EMAIL_PORT = 587
+# EMAIL_USE_TLS = True
+# EMAIL_HOST_USER = 'your-email@gmail.com'
+# EMAIL_HOST_PASSWORD = 'your-app-password'   # use Gmail App Password, not account password
+# DEFAULT_FROM_EMAIL = 'LPU Campus Booking <your-email@gmail.com>'
+
+DEFAULT_FROM_EMAIL = 'noreply@lpu-booking.ac.in'

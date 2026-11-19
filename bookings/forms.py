@@ -37,8 +37,12 @@ class BookingForm(forms.ModelForm):
     def __init__(self, *args, facility=None, **kwargs):
         super().__init__(*args, **kwargs)
         if facility:
-            self.fields['facility'].initial = facility
+            # Set both initial and the widget value so the hidden field
+            # renders with the correct pk and validates on POST.
+            self.fields['facility'].initial = facility.pk
             self.fields['facility'].widget = forms.HiddenInput()
+            self.fields['facility'].widget.attrs['value'] = facility.pk
+            self.fields['facility'].queryset = Facility.objects.filter(pk=facility.pk)
         else:
             self.fields['facility'].queryset = Facility.objects.filter(is_available=True)
 

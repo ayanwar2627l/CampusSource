@@ -6,6 +6,11 @@ from django.utils import timezone
 from django.http import JsonResponse
 from .models import Facility, Booking, BookingDocument, Announcement
 from .forms import BookingForm, BookingDocumentForm, BookingReviewForm, FacilityForm
+from .emails import (
+    send_booking_submitted, send_booking_approved,
+    send_booking_rejected, send_booking_cancelled,
+    send_new_booking_to_admin,
+)
 from accounts.models import CustomUser
 import datetime
 
@@ -197,6 +202,14 @@ def create_booking(request, facility_pk):
                         description=desc
                     )
 
+            # Email: notify student + all admins
+            send_booking_submitted(booking)
+            admin_emails = list(
+                CustomUser.objects.filter(role='admin', is_active=True)
+                .exclude(email='').values_list('email', flat=True)
+            )
+            send_new_booking_to_admin(booking, admin_emails)
+
             messages.success(request, 'Booking request submitted! Awaiting admin approval.')
             return redirect('my_bookings')
         else:
@@ -254,6 +267,7 @@ def cancel_booking(request, pk):
     if booking.status in ['pending', 'approved']:
         booking.status = 'cancelled'
         booking.save()
+        send_booking_cancelled(booking)
         messages.success(request, 'Booking cancelled successfully.')
     else:
         messages.error(request, 'This booking cannot be cancelled.')
@@ -314,6 +328,11 @@ def review_booking(request, pk):
         if form.is_valid():
             form.save()
             action = form.cleaned_data['status']
+            # Email student based on decision
+            if action == 'approved':
+                send_booking_approved(booking)
+            elif action == 'rejected':
+                send_booking_rejected(booking)
             messages.success(request, f'Booking {action} successfully.')
             return redirect('admin_booking_list')
     else:

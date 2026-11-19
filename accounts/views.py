@@ -6,6 +6,7 @@ from django.views.generic import CreateView
 from django.urls import reverse_lazy
 from .forms import StudentRegistrationForm, AdminRegistrationForm, CustomLoginForm, ProfileUpdateForm
 from .models import CustomUser
+from bookings.emails import send_registration_received, send_account_approved
 
 
 def login_view(request):
@@ -45,6 +46,7 @@ def student_register(request):
         form = StudentRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            send_registration_received(user)
             messages.success(request, 'Registration successful! Your account is pending admin approval.')
             return redirect('login')
         else:
@@ -97,6 +99,7 @@ def approve_student(request, user_id):
         student = CustomUser.objects.get(id=user_id, role='student')
         student.is_approved = True
         student.save()
+        send_account_approved(student)
         messages.success(request, f'{student.get_full_name()} has been approved.')
     except CustomUser.DoesNotExist:
         messages.error(request, 'Student not found.')
