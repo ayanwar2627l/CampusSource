@@ -1,123 +1,62 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import login, logout, authenticate
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth import login, logout
+from django.contrib.auth.models import Group
 from django.contrib import messages
-from django.views.generic import CreateView
-from django.urls import reverse_lazy
-from .forms import StudentRegistrationForm, AdminRegistrationForm, CustomLoginForm, ProfileUpdateForm
-from .models import CustomUser
-from bookings.emails import send_registration_received, send_account_approved
+from .forms import StudentRegisterForm, LoginForm
+
+
+def register_view(request):
+    """Register a new student account (POST-Redirect-GET)."""
+    if request.user.is_authenticated:
+        return redirect('resource_list')
+
+    if request.method == 'POST':
+        form = StudentRegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            student_group, _ = Group.objects.get_or_create(name='Student')
+            user.groups.add(student_group)
+            messages.success(request, 'Account created successfully! Please log in.')
+            return redirect('login')
+        messages.error(request, 'Please fix the errors below.')
+    else:
+        form = StudentRegisterForm()
+
+    return render(request, 'accounts/register.html', {'form': form})
 
 
 def login_view(request):
+    """Log in a student or admin user and set session + cookie."""
     if request.user.is_authenticated:
-        return redirect('dashboard')
+        return redirect('resource_list')
 
     if request.method == 'POST':
-        form = CustomLoginForm(request, data=request.POST)
+        form = LoginForm(request, data=request.POST)
         if form.is_valid():
             user = form.get_user()
-            if user.is_student_user and not user.is_approved:
-                messages.error(request, 'Your account is pending admin approval. Please wait.')
-                return render(request, 'accounts/login.html', {'form': form})
             login(request, user)
-            messages.success(request, f'Welcome back, {user.first_name}!')
-            next_url = request.GET.get('next', 'dashboard')
-            return redirect(next_url)
-        else:
-            messages.error(request, 'Invalid username or password.')
-    else:
-        form = CustomLoginForm()
 
-    return render(request, 'accounts/login.html', {'form': form})
+            # Store role in session and username in a cookie (Unit VI)
+            request.session['user_role'] = 'Admin' if user.is_staff else 'Student'
+            messages.success(request, f'Welcome back, {user.first_name or user.username}!')
+
+            next_url = request.GET.get('next') or ('manage_resources' if user.is_staff else 'resource_list')
+            response = redirect(next_url)
+            response.set_cookie('campussource_user', user.username, max_age=60 * 60 * 24 * 7)
+            return response
+        messages.error(request, 'Invalid username or password.')
+    else:
+        form = LoginForm()
+
+    last_user = request.COOKIES.get('campussource_user', '')
+    return render(request, 'accounts/login.html', {'form': form, 'last_user': last_user})
 
 
 def logout_view(request):
+    """Log out the current user and clear session."""
     logout(request)
-    messages.success(request, 'You have been logged out successfully.')
-    return redirect('home')
-
-
-def student_register(request):
-    if request.user.is_authenticated:
-        return redirect('dashboard')
-
-    if request.method == 'POST':
-        form = StudentRegistrationForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            send_registration_received(user)
-            messages.success(request, 'Registration successful! Your account is pending admin approval.')
-            return redirect('login')
-        else:
-            messages.error(request, 'Please correct the errors below.')
-    else:
-        form = StudentRegistrationForm()
-
-    return render(request, 'accounts/student_register.html', {'form': form})
-
-
-def admin_register(request):
-    if request.user.is_authenticated:
-        return redirect('dashboard')
-
-    if request.method == 'POST':
-        form = AdminRegistrationForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            messages.success(request, 'Admin account created successfully! You can now log in.')
-            return redirect('login')
-        else:
-            messages.error(request, 'Please correct the errors below.')
-    else:
-        form = AdminRegistrationForm()
-
-    return render(request, 'accounts/admin_register.html', {'form': form})
-
-
-@login_required
-def profile_view(request):
-    if request.method == 'POST':
-        form = ProfileUpdateForm(request.POST, request.FILES, instance=request.user)
-        if form.is_valid():
-            form.save()
-            messages.success(request, 'Profile updated successfully!')
-            return redirect('profile')
-    else:
-        form = ProfileUpdateForm(instance=request.user)
-
-    return render(request, 'accounts/profile.html', {'form': form})
-
-
-@login_required
-def approve_student(request, user_id):
-    if not request.user.is_admin_user:
-        messages.error(request, 'Access denied.')
-        return redirect('dashboard')
-
-    try:
-        student = CustomUser.objects.get(id=user_id, role='student')
-        student.is_approved = True
-        student.save()
-        send_account_approved(student)
-        messages.success(request, f'{student.get_full_name()} has been approved.')
-    except CustomUser.DoesNotExist:
-        messages.error(request, 'Student not found.')
-
-    return redirect('admin_dashboard')
-
-
-@login_required
-def reject_student(request, user_id):
-    if not request.user.is_admin_user:
-        messages.error(request, 'Access denied.')
-        return redirect('dashboard')
-
-    try:
-        student = CustomUser.objects.get(id=user_id, role='student')
-        student.delete()
-        messages.success(request, 'Student registration rejected and removed.')
-    except CustomUser.DoesNotExist:
-        messages.error(request, 'Student not found.')
-
-    return redirect('admin_dashboard')
+    messages.info(request, 'You have been logged out.')
+    response = redirect('home')
+    response.delete_cookie('campussource_user')
+    # response.set_cookie('campussource_user','')
+    return response

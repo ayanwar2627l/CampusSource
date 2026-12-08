@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard | CampusSource{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Admin Dashboard</h2>
+            <p class="text-secondary small mb-0">Manage campus resources and approve or disapprove student bookings</p>
+        </div>
+        <a href="{% url 'add_resource' %}" class="btn btn-campus btn-sm">
+            <i class="fas fa-plus me-1"></i> Add Resource
+        </a>
+    </div>
+
+    <!-- Student Bookings Section -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h4 class="fw-bold mb-0">Student Booking Requests</h4>
+        <a href="{% url 'all_bookings' %}" class="text-info text-decoration-none small">Filter All Bookings &rarr;</a>
+    </div>
+    <div class="card-glass p-3 mb-5">
+        <div class="table-responsive">
+            <table class="table table-dark-custom align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Resource</th>
+                        <th>Date &amp; Time</th>
+                        <th>Purpose</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.student.get_full_name|default:booking.student.username }}</td>
+                        <td class="fw-semibold">{{ booking.resource.name }}</td>
+                        <td>{{ booking.booking_date }} ({{ booking.start_time|time:"H:i" }} - {{ booking.end_time|time:"H:i" }})</td>
+                        <td>{{ booking.purpose }}</td>
+                        <td>
+                            {% if booking.status == 'approved' %}
+                                <span class="badge bg-success-subtle text-success">Approved</span>
+                            {% elif booking.status == 'rejected' %}
+                                <span class="badge bg-danger-subtle text-danger">Disapproved</span>
+                            {% elif booking.status == 'cancelled' %}
+                                <span class="badge bg-secondary-subtle text-secondary">Cancelled</span>
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-warning">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if booking.status != 'cancelled' %}
+                            <form method="post" action="{% url 'update_booking_status' booking.pk booking.status %}" class="d-inline-flex align-items-center gap-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="manage_resources">
+                                <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                    <option value="pending" {% if booking.status == 'pending' %}selected{% endif %}>Pending</option>
+                                    <option value="approved" {% if booking.status == 'approved' %}selected{% endif %}>Approved</option>
+                                    <option value="rejected" {% if booking.status == 'rejected' %}selected{% endif %}>Disapproved</option>
+                                </select>
+                                <button type="submit" class="btn btn-campus btn-sm">Update</button>
+                            </form>
+                            {% else %}
+                            <span class="text-secondary small">Cancelled by user</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-4">No student bookings yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Campus Resources Section -->
+    <h4 class="fw-bold mb-2">Campus Resources</h4>
+    <div class="card-glass p-3">
+        <div class="table-responsive">
+            <table class="table table-dark-custom align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Location</th>
+                        <th>Capacity</th>
+                        <th>Live Availability</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for resource in resources %}
+                    {% with active=resource.current_active_booking %}
+                    <tr>
+                        <td class="fw-semibold">{{ resource.name }}</td>
+                        <td>{{ resource.get_resource_type_display }}</td>
+                        <td>{{ resource.location }}</td>
+                        <td>{{ resource.capacity }}</td>
+                        <td>
+                            {% if not resource.is_available %}
+                                <span class="badge bg-danger-subtle text-danger">Unavailable (Admin)</span>
+                            {% elif active %}
+                                <span class="badge bg-warning-subtle text-warning">
+                                    Unavailable until {{ active.end_time|time:"H:i" }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success">Available</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form method="post" action="{% url 'toggle_availability' resource.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-campus btn-sm">Toggle</button>
+                            </form>
+                            <a href="{% url 'edit_resource' resource.pk %}" class="btn btn-outline-info btn-sm">Edit</a>
+                            <a href="{% url 'delete_resource' resource.pk %}" class="btn btn-outline-danger btn-sm">Delete</a>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-4">No resources added yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

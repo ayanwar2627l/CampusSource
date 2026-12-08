@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Book {{ resource.name }} | CampusSource{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <a href="{% url 'resource_list' %}" class="text-info text-decoration-none small d-inline-block mb-3">
+                &larr; Back to Resources
+            </a>
+            <div class="card-glass p-4 p-md-5">
+                <span class="badge badge-soft-primary mb-2">{{ resource.get_resource_type_display }}</span>
+                <h3 class="fw-bold mb-1">Book {{ resource.name }}</h3>
+                <p class="text-secondary small mb-4">{{ resource.location }} &bull; Capacity: {{ resource.capacity }}</p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">{{ form.non_field_errors.0 }}</div>
+                    {% endif %}
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                        <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-campus w-100 mt-2">
+                        <i class="fas fa-paper-plane me-1"></i> Submit Booking Request
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

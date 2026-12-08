@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Resources | CampusSource{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Campus Resources Dashboard</h2>
+            <p class="text-secondary small mb-0">Search labs &amp; halls, check live availability, and track your booking updates</p>
+        </div>
+        {% if user.is_staff %}
+        <a href="{% url 'manage_resources' %}" class="btn btn-outline-campus btn-sm">
+            <i class="fas fa-cog me-1"></i> Admin Dashboard
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- User's Live Booking Status Summary -->
+    {% if not user.is_staff %}
+    <div class="card-glass p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold mb-0"><i class="fas fa-bell me-2 text-info"></i>My Booking Updates</h5>
+            <div class="d-flex gap-2 small">
+                <span class="badge bg-warning-subtle text-warning">Pending: {{ pending_count }}</span>
+                <span class="badge bg-success-subtle text-success">Approved: {{ approved_count }}</span>
+                <span class="badge bg-danger-subtle text-danger">Disapproved: {{ rejected_count }}</span>
+                <a href="{% url 'my_bookings' %}" class="text-info text-decoration-none ms-2">View All &rarr;</a>
+            </div>
+        </div>
+        {% if recent_bookings %}
+        <div class="d-flex flex-wrap gap-2">
+            {% for b in recent_bookings %}
+            <div class="px-3 py-2 rounded border border-secondary-subtle small d-flex align-items-center gap-2">
+                <span class="fw-semibold">{{ b.resource.name }}</span>
+                <span class="text-secondary">({{ b.booking_date }} {{ b.start_time|time:"H:i" }}-{{ b.end_time|time:"H:i" }})</span>
+                {% if b.status == 'approved' %}
+                    <span class="badge bg-success-subtle text-success">Approved</span>
+                {% elif b.status == 'rejected' %}
+                    <span class="badge bg-danger-subtle text-danger">Disapproved</span>
+                {% elif b.status == 'cancelled' %}
+                    <span class="badge bg-secondary-subtle text-secondary">Cancelled</span>
+                {% else %}
+                    <span class="badge bg-warning-subtle text-warning">Pending</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-secondary small mb-0">No bookings yet. Select a resource below to book a slot.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <form method="get" class="card-glass p-3 mb-4">
+        <div class="row g-2">
+            <div class="col-md-6">
+                <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, location, or description...">
+            </div>
+            <div class="col-md-4">
+                <select name="type" class="form-select">
+                    <option value="">All Resource Types</option>
+                    {% for value, label in resource_types %}
+                    <option value="{{ value }}" {% if selected_type == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-campus">
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-4">
+        {% for resource in resources %}
+        {% with active=resource.current_active_booking %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card-glass card-hover p-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge badge-soft-primary">{{ resource.get_resource_type_display }}</span>
+                    {% if not resource.is_available %}
+                        <span class="badge bg-danger-subtle text-danger">Unavailable (By Admin)</span>
+                    {% elif active %}
+                        <span class="badge bg-warning-subtle text-warning">
+                            Unavailable until {{ active.end_time|time:"H:i" }}
+                        </span>
+                    {% else %}
+                        <span class="badge bg-success-subtle text-success">Available</span>
+                    {% endif %}
+                </div>
+                <h5 class="fw-bold">{{ resource.name }}</h5>
+                <p class="text-secondary small mb-2">
+                    <i class="fas fa-map-marker-alt me-1 text-info"></i> {{ resource.location }}
+                    &bull; <i class="fas fa-users ms-1 me-1"></i> {{ resource.capacity }}
+                </p>
+                <p class="text-secondary small flex-grow-1">{{ resource.description|truncatewords:20 }}</p>
+                <div class="d-flex gap-2 mt-2">
+                    <a href="{% url 'resource_detail' resource.pk %}" class="btn btn-outline-campus btn-sm flex-fill">Details</a>
+                    {% if resource.is_available %}
+                    <a href="{% url 'book_resource' resource.pk %}" class="btn btn-campus btn-sm flex-fill">
+                        {% if active %}Book Other Slot{% else %}Book Now{% endif %}
+                    </a>
+                    {% else %}
+                    <button class="btn btn-secondary btn-sm flex-fill" disabled>Unavailable</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endwith %}
+        {% empty %}
+        <div class="col-12">
+            <div class="card-glass p-5 text-center text-secondary">
+                No matching resources found.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Home | CampusSource{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge badge-soft-cyan px-3 py-2 mb-3">Campus Resource Booking Portal</span>
+                <h1 class="display-5 fw-bold mb-3">Book Campus Labs &amp; Halls Effortlessly</h1>
+                <p class="lead text-secondary mb-4">
+                    Browse available computer labs, seminar halls, auditoriums, and project rooms,
+                    reserve your time slot, and track approval status in real time.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'resource_list' %}" class="btn btn-campus">
+                            <i class="fas fa-search me-1"></i> Browse Resources
+                        </a>
+                        <a href="{% url 'my_bookings' %}" class="btn btn-outline-campus">
+                            <i class="fas fa-calendar-check me-1"></i> My Bookings
+                        </a>
+                    {% else %}
+                        <a href="{% url 'register' %}" class="btn btn-campus">
+                            <i class="fas fa-user-plus me-1"></i> Get Started
+                        </a>
+                        <a href="{% url 'login' %}" class="btn btn-outline-campus">
+                            <i class="fas fa-sign-in-alt me-1"></i> Login
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card-glass p-4">
+                    <h5 class="fw-semibold mb-3">Quick Overview</h5>
+                    <div class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle">
+                        <span class="text-secondary">Available Resources</span>
+                        <span class="fw-bold text-info">{{ total_resources }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-2 border-bottom border-secondary-subtle">
+                        <span class="text-secondary">Your Session Visits</span>
+                        <span class="fw-bold">{{ visits }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between pt-2">
+                        <span class="text-secondary">Booking Statuses</span>
+                        <span class="small text-secondary">Pending / Approved / Rejected</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0">Featured Resources</h3>
+        {% if user.is_authenticated %}
+        <a href="{% url 'resource_list' %}" class="text-info text-decoration-none small">View All &rarr;</a>
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+        {% for resource in featured_resources %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card-glass card-hover p-4 h-100 d-flex flex-column">
+                <span class="badge badge-soft-primary align-self-start mb-2">{{ resource.get_resource_type_display }}</span>
+                <h5 class="fw-bold">{{ resource.name }}</h5>
+                <p class="text-secondary small mb-2">
+                    <i class="fas fa-map-marker-alt me-1 text-info"></i> {{ resource.location }}
+                    &bull; Capacity: {{ resource.capacity }}
+                </p>
+                <p class="text-secondary small flex-grow-1">{{ resource.description|truncatewords:18 }}</p>
+                {% if user.is_authenticated %}
+                <a href="{% url 'resource_detail' resource.pk %}" class="btn btn-outline-campus btn-sm mt-2">
+                    View &amp; Book
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card-glass p-4 text-center text-secondary">
+                No resources available yet. An admin can add resources from Manage Resources.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
