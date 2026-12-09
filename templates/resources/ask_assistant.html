@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Ask AI Assistant (RAG) | CampusSource{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1"><i class="fas fa-robot me-2 text-info"></i>CampusSource Assistant (RAG)</h2>
+                    <p class="text-secondary small mb-0">
+                        Ask in plain English—retrieves live database records first, then generates a grounded answer.
+                    </p>
+                </div>
+                <a href="{% url 'resource_list' %}" class="btn btn-outline-campus btn-sm">&larr; Resources</a>
+            </div>
+
+            <form method="get" class="card-glass p-3 mb-4">
+                <div class="input-group">
+                    <input type="text" name="q" value="{{ query }}" class="form-control"
+                           placeholder="e.g., Where can 40 students do machine learning or iOS coding?">
+                    <button type="submit" class="btn btn-campus">
+                        <i class="fas fa-paper-plane me-1"></i> Ask
+                    </button>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3 small">
+                    <span class="text-secondary">Try:</span>
+                    <a href="?q=Where+can+I+do+machine+learning+for+50+students" class="badge badge-soft-cyan text-decoration-none">Machine learning for 50 students</a>
+                    <a href="?q=Which+lab+has+iOS+Mac+computers" class="badge badge-soft-cyan text-decoration-none">iOS / Mac lab</a>
+                    <a href="?q=What+are+the+booking+and+approval+rules" class="badge badge-soft-cyan text-decoration-none">Booking rules</a>
+                </div>
+            </form>
+
+            {% if result %}
+            <div class="card-glass p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="fw-bold mb-0">Answer</h5>
+                    <span class="badge badge-soft-primary">{{ result.mode }}</span>
+                </div>
+                <p class="mb-0" style="white-space: pre-line;">{{ result.answer }}</p>
+            </div>
+
+            {% if result.sources %}
+            <h5 class="fw-bold mb-3">Retrieved Sources from Database</h5>
+            <div class="row g-3 mb-4">
+                {% for doc in result.sources %}
+                <div class="col-md-6">
+                    <div class="card-glass p-3 h-100 d-flex flex-column">
+                        <div class="fw-bold mb-1">{{ doc.title }}</div>
+                        {% if doc.resource %}
+                        <p class="text-secondary small mb-2">
+                            {{ doc.resource.location }} &bull; {{ doc.resource.capacity }} seats &bull;
+                            <span class="text-info">{{ doc.status }}</span>
+                        </p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a href="{% url 'resource_detail' doc.resource.pk %}" class="btn btn-outline-campus btn-sm">Details</a>
+                            {% if doc.resource.is_available %}
+                            <a href="{% url 'book_resource' doc.resource.pk %}" class="btn btn-campus btn-sm">Book Now</a>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <p class="text-secondary small mb-0">{{ doc.text }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <details class="card-glass p-3 small text-secondary">
+                <summary class="fw-semibold text-white" style="cursor: pointer;">Inspect RAG Augmented Prompt (for Viva Demo)</summary>
+                <pre class="mt-2 mb-0 text-info" style="white-space: pre-wrap;">{{ result.augmented_prompt }}</pre>
+            </details>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

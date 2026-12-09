@@ -70,8 +70,24 @@ class ResourceTests(TestCase):
         self.assertFalse(self.lab.is_currently_available)
         dash = self.client.get(reverse('manage_resources'))
         self.assertContains(dash, f"Unavailable until {end.strftime('%H:%M')}")
-
         # Once end_time has passed, resource becomes available again
         booking.end_time = (now - datetime.timedelta(minutes=1)).time().replace(second=0, microsecond=0)
         booking.save()
         self.assertTrue(self.lab.is_currently_available)
+
+    def test_rag_assistant_retrieves_matching_resource(self):
+        self.lab.description = '  .'
+        self.lab.save()
+        small_room = Resource.objects.create(
+            name='Small Project Room',
+            resource_type='project_room',
+            location='Block 5, Room 108',
+            capacity=20,
+            description='Workstations for small team projects.',
+        )
+        self.client.login(username='stud1', password='Password123!')
+        response = self.client.get(reverse('ask_assistant'), {'q': 'Where can I do machine learning for 35 students?'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'AI Computer Lab')
+        self.assertNotContains(response, small_room.name)
+        self.assertContains(response, 'Retrieved Context:')

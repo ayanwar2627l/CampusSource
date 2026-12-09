@@ -62,6 +62,18 @@ def resource_detail(request, pk):
     return render(request, 'resources/resource_detail.html', {'resource': resource})
 
 
+@login_required
+def ask_assistant(request):
+    """RAG-powered campus assistant view."""
+    from .rag import run_rag_pipeline
+    query = request.GET.get('q', '').strip()
+    result = run_rag_pipeline(query) if query else None
+    return render(request, 'resources/ask_assistant.html', {
+        'query': query,
+        'result': result,
+    })
+
+
 @user_passes_test(is_admin, login_url='login')
 def manage_resources(request):
     """Admin dashboard to manage resources and review student bookings."""

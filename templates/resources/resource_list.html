@@ -8,11 +8,16 @@
             <h2 class="fw-bold mb-1">Campus Resources Dashboard</h2>
             <p class="text-secondary small mb-0">Search labs &amp; halls, check live availability, and track your booking updates</p>
         </div>
-        {% if user.is_staff %}
-        <a href="{% url 'manage_resources' %}" class="btn btn-outline-campus btn-sm">
-            <i class="fas fa-cog me-1"></i> Admin Dashboard
-        </a>
-        {% endif %}
+        <div class="d-flex gap-2">
+            <a href="{% url 'ask_assistant' %}" class="btn btn-campus btn-sm">
+                <i class="fas fa-robot me-1"></i> Ask AI Assistant (RAG)
+            </a>
+            {% if user.is_staff %}
+            <a href="{% url 'manage_resources' %}" class="btn btn-outline-campus btn-sm">
+                <i class="fas fa-cog me-1"></i> Admin Dashboard
+            </a>
+            {% endif %}
+        </div>
     </div>
 
     <!-- User's Live Booking Status Summary -->
